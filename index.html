@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agro-Tech Derivative Lab: Palm Oil Respiration</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f7f6; color: #333; line-height: 1.6; padding: 20px; }
+        .container { max-width: 900px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        h1 { color: #2e7d32; border-bottom: 2px solid #2e7d32; padding-bottom: 10px; }
+        .formula-box { background: #e8f5e9; padding: 15px; border-radius: 8px; margin: 20px 0; font-family: 'Courier New', Courier, monospace; }
+        .canvas-container { position: relative; height: 400px; margin-bottom: 30px; }
+        #info-panel { background: #fff3e0; border-left: 5px solid #ff9800; padding: 15px; display: none; margin-top: 20px; }
+        .data-source { font-size: 0.8rem; color: #777; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Oil Palm FFB: Post-Harvest Respiration Analysis</h1>
+    <p><strong>Scenario:</strong> Monitoring the metabolic rate of Fresh Fruit Bunches (FFB) post-harvest. In Agro-Product Technology, the rate of change in CO2 production signifies the onset of rancidity and FFA (Free Fatty Acid) increase.</p>
+
+    <div class="formula-box">
+        <strong>Function:</strong> $f(x) = L \cdot e^{-e^{-k(x-x_0)}}$ (Cumulative CO2)<br>
+        <strong>Derivative:</strong> $f'(x) = f(x) \cdot k \cdot e^{-k(x-x_0)}$ (Respiration Rate)
+    </div>
+
+    <div class="canvas-container">
+        <canvas id="respirationChart"></canvas>
+    </div>
+
+    <div id="info-panel">
+        <h3 id="point-title">Data Analysis at Hour X</h3>
+        <p id="calc-result"></p>
+        <p id="layman-explanation"></p>
+    </div>
+
+    <div class="data-source">
+        Data Reference: <em>MPOB (Malaysian Palm Oil Board) Technical Reports on FFB Quality & Ripeness Standards.</em>
+    </div>
+</div>
+
+<script>
+    const ctx = document.getElementById('respirationChart').getContext('2d');
+    
+    // Constants for the Gompertz Model (Realistic for FFB respiration)
+    const L = 500;   // Asymptote (Max CO2)
+    const k = 0.15;  // Growth rate constant
+    const x0 = 12;   // Inflection point (Peak rate at 12 hours)
+
+    const labels = [];
+    const dataPoints = [];
+    for (let x = 0; x <= 48; x += 1) {
+        labels.push(x);
+        // f(x) = L * exp(-exp(-k * (x - x0)))
+        const val = L * Math.exp(-Math.exp(-k * (x - x0)));
+        dataPoints.push(val.toFixed(2));
+    }
+
+    const chart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Cumulative CO2 Production (mg/kg)',
+                data: dataPoints,
+                borderColor: '#2e7d32',
+                backgroundColor: 'rgba(46, 125, 50, 0.1)',
+                fill: true,
+                tension: 0.4,
+                pointRadius: 4,
+                pointHoverRadius: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'top' },
+                tooltip: { enabled: false } // Custom click logic instead
+            },
+            scales: {
+                x: { title: { display: true, text: 'Hours Post-Harvest' } },
+                y: { title: { display: true, text: 'CO2 (mg/kg)' } }
+            },
+            onClick: (e) => {
+                const points = chart.getElementsAtEventForMode(e, 'nearest', { intersect: true }, true);
+                if (points.length) {
+                    const index = points[0].index;
+                    const x = labels[index];
+                    const fx = dataPoints[index];
+                    
+                    // Calculate f'(x) manually
+                    // f'(x) = f(x) * k * exp(-k * (x - x0))
+                    const deriv = fx * k * Math.exp(-k * (x - x0));
+                    
+                    displayData(x, fx, deriv);
+                }
+            }
+        }
+    });
+
+    function displayData(hour, total, rate) {
+        const panel = document.getElementById('info-panel');
+        const title = document.getElementById('point-title');
+        const result = document.getElementById('calc-result');
+        const layman = document.getElementById('layman-explanation');
+
+        panel.style.display = 'block';
+        title.innerText = `Analysis at Hour ${hour}`;
+        result.innerHTML = `<strong>Total CO2:</strong> ${total} mg/kg | <strong>f'(${hour}):</strong> ${rate.toFixed(2)} mg/kg/hr`;
+
+        let explanation = "";
+        if (rate < 5) {
+            explanation = "The fruit is relatively stable. Metabolic activity is low.";
+        } else if (rate >= 5 && rate < 15) {
+            explanation = "Respiration is accelerating. The fruit is consuming its energy reserves quickly; transport to the mill should be prioritized.";
+        } else {
+            explanation = "CRITICAL: Maximum degradation rate. Enzymes (lipase) are likely highly active, leading to a spike in Free Fatty Acids (FFA).";
+        }
+        layman.innerText = `In simple terms: ${explanation}`;
+    }
+</script>
+
+</body>
+</html>
